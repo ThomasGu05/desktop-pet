@@ -12,24 +12,27 @@ if sys.platform == "win32":
     window.attributes("-transparentcolor", transparent_color)
 
 elif sys.platform == "darwin":
-    transparent_color = "systemTransparent"
+    transparent_color = "white"
     window.attributes("-transparent", True)
 
 else:
     transparent_color = "white"
 
 window.title("我的桌宠")
-window.geometry("250x250")
+window.geometry("250x250+300+300")
 window.configure(bg=transparent_color)
 
-label = tk.Label(
+canvas = tk.Canvas(
     window,
+    width=250,
+    height=250,
     bg=transparent_color,
     borderwidth=0,
     highlightthickness=0
 )
+canvas.pack()
 
-label.pack(expand=True)
+pet_image = canvas.create_image(125, 125, anchor="center")
 
 gif_path = Path(__file__).resolve().parent / "assets" / "Anon.gif"
 
@@ -48,7 +51,7 @@ with Image.open(gif_path) as gif:
 window.bind("<Escape>", lambda event: window.destroy())
 
 def play_frame(index):
-    label.configure(image=frames[index])
+    canvas.itemconfigure(pet_image, image=frames[index])
     next_index = (index + 1) % len(frames)
     window.after(durations[index], play_frame, next_index)
 
