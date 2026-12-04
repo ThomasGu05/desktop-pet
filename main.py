@@ -1,60 +1,77 @@
 import sys
-import tkinter as tk
 from pathlib import Path
-from PIL import Image, ImageTk, ImageSequence
 
-window = tk.Tk()
-window.overrideredirect(True)
-window.attributes("-topmost", True)
+from PyQt6.QtCore import Qt, QSize
+from PyQt6.QtGui import QMovie
+from PyQt6.QtWidgets import QApplication, QLabel
 
-if sys.platform == "win32":
-    transparent_color = "#ff00ff"
-    window.attributes("-transparentcolor", transparent_color)
 
-elif sys.platform == "darwin":
-    transparent_color = "white"
-    window.attributes("-transparent", True)
+class DesktopPet(QLabel):
+    def __init__(self):
+        super().__init__()
+        self.drag_offset = None
 
-else:
-    transparent_color = "white"
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.drag_offset = (
+                event.globalPosition().toPoint()
+                - self.frameGeometry().topLeft()
+            )
 
-window.title("我的桌宠")
-window.geometry("250x250+300+300")
-window.configure(bg=transparent_color)
+        super().mousePressEvent(event)
 
-canvas = tk.Canvas(
-    window,
-    width=250,
-    height=250,
-    bg=transparent_color,
-    borderwidth=0,
-    highlightthickness=0
+    def mouseMoveEvent(self, event):
+        if (
+            event.buttons() & Qt.MouseButton.LeftButton
+            and self.drag_offset is not None
+        ):
+            self.move(
+                event.globalPosition().toPoint()
+                - self.drag_offset
+            )
+
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.drag_offset = None
+
+        super().mouseReleaseEvent(event)
+
+
+app = QApplication(sys.argv)
+
+pet = DesktopPet()
+
+pet.setWindowFlags(
+    Qt.WindowType.FramelessWindowHint
+    | Qt.WindowType.WindowStaysOnTopHint
 )
-canvas.pack()
 
-pet_image = canvas.create_image(125, 125, anchor="center")
+pet.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+pet.setStyleSheet("background: transparent;")
+
+pet.resize(250, 250)
+pet.move(300, 300)
+pet.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
 gif_path = Path(__file__).resolve().parent / "assets" / "Anon.gif"
+movie = QMovie(str(gif_path))
 
-frames = []
-durations = []
+if not movie.isValid():
+    raise RuntimeError(f"无法读取 GIF：{gif_path}")
 
-with Image.open(gif_path) as gif:
-    for frame in ImageSequence.Iterator(gif):
-        duration = frame.info.get("duration", 100)
-        image = frame.convert("RGBA")
-        image.thumbnail((250,250))
-        frames.append(ImageTk.PhotoImage(image))
-        durations.append(max(20,duration))
+movie.jumpToFrame(0)
+size = movie.currentPixmap().size()
+size.scale(QSize(250, 250), Qt.AspectRatioMode.KeepAspectRatio)
+movie.setScaledSize(size)
 
+pet.setMovie(movie)
 
-window.bind("<Escape>", lambda event: window.destroy())
+pet.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+pet.customContextMenuRequested.connect(lambda position: app.quit())
 
-def play_frame(index):
-    canvas.itemconfigure(pet_image, image=frames[index])
-    next_index = (index + 1) % len(frames)
-    window.after(durations[index], play_frame, next_index)
+pet.show()
+movie.start()
 
-play_frame(0)
-
-window.mainloop()
+sys.exit(app.exec())
