@@ -8,7 +8,8 @@ from PyQt6.QtCore import (
 from PyQt6.QtGui import QMovie, QPainter, QColor
 from PyQt6.QtWidgets import (
     QApplication, QLabel, QFrame, QPushButton,
-    QVBoxLayout, QHBoxLayout, QMenu, QColorDialog
+    QVBoxLayout, QHBoxLayout, QMenu, QColorDialog,
+    QWidgetAction
 )
 from PyQt6.QtMultimedia import QSoundEffect
 
@@ -154,6 +155,37 @@ class Dashboard(QFrame):
         format_action = menu.addAction("使用 24 小时制")
         format_action.setCheckable(True)
         format_action.setChecked(self.use_24_hour)
+        menu.addSeparator()
+
+        exit_action = QWidgetAction(menu)
+
+        exit_button = QPushButton("退出")
+        exit_button.setFixedHeight(36)
+        exit_button.setStyleSheet("""
+            QPushButton {
+                color: #ff6b6b;
+                background-color: #303448;
+                border: none;
+                border-radius: 4px;
+                padding: 0px 12px;
+                text-align: left;
+                font-size: 14px;
+            }
+            QPushButton:hover {
+                background-color: #54333d;
+            }
+        """)
+
+        exit_action.setDefaultWidget(exit_button)
+        menu.addAction(exit_action)
+
+        def quit_app():
+            self.hide_timer.stop()
+            self.hide()
+            menu.close()
+            QApplication.quit()
+
+        exit_button.clicked.connect(quit_app)
 
         try:
             selected = menu.exec(
@@ -351,9 +383,6 @@ size.scale(QSize(200, 200), Qt.AspectRatioMode.KeepAspectRatio)
 movie.setScaledSize(size)
 
 pet.setMovie(movie)
-
-pet.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-pet.customContextMenuRequested.connect(lambda position: app.quit())
 
 pet.show()
 movie.start()
