@@ -109,7 +109,7 @@ class Dashboard(QFrame):
                 - 10
         )
 
-        gap = -40
+        gap = -60
         y = pet_top - self.height() - gap
 
         x = max(
