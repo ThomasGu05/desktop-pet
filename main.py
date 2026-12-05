@@ -355,6 +355,7 @@ pet = DesktopPet()
 pet.setWindowFlags(
     Qt.WindowType.FramelessWindowHint
     | Qt.WindowType.WindowStaysOnTopHint
+    | Qt.WindowType.NoDropShadowWindowHint
 )
 
 pet.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
