@@ -321,7 +321,7 @@ class Dashboard(QFrame):
                 - 10
         )
 
-        gap = -10
+        gap = 0
         y = pet_top - self.height() - gap
 
         x = max(
@@ -616,6 +616,8 @@ class DesktopPet(QLabel):
         self.dragging = False
 
         super().mouseReleaseEvent(event)
+
+
 if __name__ == "__main__":
     app = QApplication(sys.argv)
 
