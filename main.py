@@ -179,8 +179,14 @@ class Dashboard(QFrame):
         top_row.addStretch()
 
         self.settings_button = QPushButton("⚙ 设置")
+        self.settings_button.setFixedHeight(28)
         self.settings_button.clicked.connect(self.open_settings)
         top_row.addWidget(self.settings_button)
+
+        self.close_button = QPushButton("✕")
+        self.close_button.setFixedSize(30, 28)
+        self.close_button.clicked.connect(self.hide_panel)
+        top_row.addWidget(self.close_button)
 
         layout.addLayout(top_row)
 
@@ -189,7 +195,7 @@ class Dashboard(QFrame):
             Qt.AlignmentFlag.AlignHCenter
             | Qt.AlignmentFlag.AlignTop
         )
-        layout.addWidget(self.clock, 1)
+        layout.addWidget(self.clock)
 
         divider = QFrame()
         divider.setFixedHeight(1)
@@ -215,7 +221,9 @@ class Dashboard(QFrame):
             button_row.addWidget(button)
         layout.addLayout(button_row)
 
+        layout.addSpacing(4)
         self.round_label = QLabel()
+        self.round_label.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         layout.addWidget(self.round_label)
 
         self.clock_timer = QTimer(self)
@@ -281,6 +289,10 @@ class Dashboard(QFrame):
             self.hide_timer.stop()
         elif self.isVisible():
             self.hide_timer.start(5000)
+
+    def hide_panel(self):
+        self.hide_timer.stop()
+        self.hide()
 
     def update_clock(self):
         time_format = (
@@ -599,50 +611,50 @@ class DesktopPet(QLabel):
                 if not was_dragging:
                     self.show_dashboard()
 
-            self.drag_offset = None
-            self.press_position = None
-            self.dragging = False
+        self.drag_offset = None
+        self.press_position = None
+        self.dragging = False
 
         super().mouseReleaseEvent(event)
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
 
-app = QApplication(sys.argv)
+    pet = DesktopPet()
 
-pet = DesktopPet()
+    pet.setWindowFlags(
+        Qt.WindowType.FramelessWindowHint
+        | Qt.WindowType.WindowStaysOnTopHint
+        | Qt.WindowType.NoDropShadowWindowHint
+    )
 
-pet.setWindowFlags(
-    Qt.WindowType.FramelessWindowHint
-    | Qt.WindowType.WindowStaysOnTopHint
-    | Qt.WindowType.NoDropShadowWindowHint
-)
+    pet.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+    pet.setStyleSheet("background: transparent;")
 
-pet.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-pet.setStyleSheet("background: transparent;")
+    pet.resize(250, 250)
+    pet.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-pet.resize(250, 250)
-pet.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    screen_area = pet.screen().availableGeometry()
+    margin = 20
 
-screen_area = pet.screen().availableGeometry()
-margin = 20
+    x = screen_area.left() + screen_area.width() - pet.width() - margin
+    y = screen_area.top() + screen_area.height() - pet.height() - margin
 
-x = screen_area.left() + screen_area.width() - pet.width() - margin
-y = screen_area.top() + screen_area.height() - pet.height() - margin
+    pet.move(x, y)
 
-pet.move(x, y)
+    gif_path = Path(__file__).resolve().parent / "assets" / "Anon.gif"
+    movie = QMovie(str(gif_path))
 
-gif_path = Path(__file__).resolve().parent / "assets" / "Anon.gif"
-movie = QMovie(str(gif_path))
+    if not movie.isValid():
+        raise RuntimeError(f"无法读取 GIF：{gif_path}")
 
-if not movie.isValid():
-    raise RuntimeError(f"无法读取 GIF：{gif_path}")
+    movie.jumpToFrame(0)
+    size = movie.currentPixmap().size()
+    size.scale(QSize(200, 200), Qt.AspectRatioMode.KeepAspectRatio)
+    movie.setScaledSize(size)
 
-movie.jumpToFrame(0)
-size = movie.currentPixmap().size()
-size.scale(QSize(200, 200), Qt.AspectRatioMode.KeepAspectRatio)
-movie.setScaledSize(size)
+    pet.setMovie(movie)
 
-pet.setMovie(movie)
+    pet.show()
+    movie.start()
 
-pet.show()
-movie.start()
-
-sys.exit(app.exec())
+    sys.exit(app.exec())
